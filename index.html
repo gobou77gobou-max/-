@@ -250,7 +250,7 @@
     .likert-btn strong { display: block; font-size: 1rem; }
     .likert-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* カルテ表示前の中間ゲート画面（追加質問オプトイン） */
+    /* カルテ表示前の中間確認画面（追加質問オプトイン） */
     .gate-hero {
       background: #ebf8ff;
       border: 2px solid #90cdf4;
@@ -360,6 +360,22 @@
     .stat-box { background: #f7fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; }
     .stat-label { font-size: 0.78rem; color: var(--muted); }
     .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--primary); margin-top: 3px; }
+
+    .image-preview-box {
+      margin-top: 16px;
+      padding: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+    }
+    .image-preview-box img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #cbd5e0;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -716,7 +732,7 @@
     <!-- 回答品質サマリー -->
     <div class="summary-grid" id="quality-stats"></div>
 
-    <!-- 控えID案内・CSVバックアップダウンロード -->
+    <!-- 控えID案内 -->
     <div style="background:#f7fafc;border:1px solid var(--border);border-radius:8px;padding:14px;margin-top:16px;font-size:0.86rem;">
       <strong>あなたの回答者ID（同意撤回・お問い合わせ時の控え）：</strong>
       <code id="complete-id-copy" style="font-size:0.95rem;font-weight:bold;background:#edf2f7;padding:2px 8px;border-radius:4px;"></code>
@@ -725,10 +741,18 @@
       </div>
     </div>
 
+    <!-- 画像ダウンロード＆再挑戦ボタン -->
     <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
-      <button type="button" class="btn btn-secondary" id="btn-download-long">控え用CSVをダウンロード（Long形式）</button>
-      <button type="button" class="btn btn-secondary" id="btn-download-wide">控え用CSVをダウンロード（Wide形式）</button>
+      <button type="button" class="btn btn-success" id="btn-download-img">診断カルテを画像としてダウンロード（PNG）</button>
       <button type="button" class="btn" style="background:#718096;" id="btn-restart">別の回答者・別の視点でやり直す</button>
+    </div>
+
+    <!-- 生成画像のプレビュー表示領域（スマホ長押し保存対応） -->
+    <div id="image-preview-area" class="image-preview-box hidden">
+      <div style="font-size:0.86rem;font-weight:700;color:var(--primary);">
+        ✓ 診断カルテ画像を生成しました（自動保存されない場合は下の画像を長押しして保存してください）
+      </div>
+      <img id="generated-karte-img" alt="配球イデオロギー診断カルテ" />
     </div>
   </div>
 </div>
@@ -740,7 +764,7 @@
   // =========================================================================
   const SURVEY_CONFIG = {
     // Google Apps Script でデプロイしたウェブアプリURLを貼り付けてください
-    // （空欄 "" の場合は送信をスキップし、ローカル診断＆CSVダウンロードモードで動作します）
+    // （空欄 "" の場合は送信をスキップし、ローカル診断モードで動作します）
     gasEndpointUrl: "",
 
     // 調査責任者情報（Twitter / X）
@@ -789,7 +813,7 @@
     'お問い合わせ・データ削除のご請求は上記アカウント宛てのDMまたはリプライにて受け付けております。';
 
   // =========================================================================
-  // 1. 試合状況コンテキスト & 6軸属性定義
+  // 1. 試合状況コンテキスト & 6軸属性定義（設問テキストから分類ラベルを除去）
   // =========================================================================
   const CONTEXT_SPECS = [
     { key: "count", label: "カウント", levels: [
@@ -829,9 +853,9 @@
       leftDesc: "四球や暴投を徹底的に避け、確実にストライクを取って崩れを防ぐ堅実派",
       rightDesc: "カウント悪化や暴投リスクを恐れず、ボールゾーンの釣り球で空振りを奪う攻撃派",
       levels: [
-        { score: -1, text: "【安全】ストライクゾーン内で確実に勝負する" },
-        { score:  0, text: "【中間】ゾーンギリギリ（コーナー際）を突く" },
-        { score:  1, text: "【強気】ボールゾーンの釣り球で空振りを狙う" }
+        { score: -1, text: "ストライクゾーン内で確実に勝負する" },
+        { score:  0, text: "ゾーンギリギリのコーナー際を突く" },
+        { score:  1, text: "ボールゾーンの釣り球で空振りを狙う" }
       ]
     },
     {
@@ -843,9 +867,9 @@
       leftDesc: "相手のデータよりも、その日のマウンド上の投手のボールのキレ・得意球を最優先する",
       rightDesc: "投手の持ち球の序列よりも、打者のデータ上の弱点コース・苦手球種を徹底して突く",
       levels: [
-        { score: -1, text: "【投手主導】当日の投手の最もキレている得意球を使う" },
-        { score:  0, text: "【中間】投手の得意球と打者の弱点のバランスを取る" },
-        { score:  1, text: "【データ重視】打者のデータ上の弱点コースを徹底して突く" }
+        { score: -1, text: "当日の投手の最もキレている得意球を使う" },
+        { score:  0, text: "投手の得意球と打者の弱点のバランスを取る" },
+        { score:  1, text: "打者のデータ上の弱点コースを徹底して突く" }
       ]
     },
     {
@@ -857,9 +881,9 @@
       leftDesc: "直前に効果があった球種やコースを続けて投げ込み、力と精度で押し切る",
       rightDesc: "直前球から球速差や高低・内外のギャップを大きく作り、タイミングと目線を外す",
       levels: [
-        { score: -1, text: "【押し込み】直前と同じ球種・コース系統で畳みかける" },
-        { score:  0, text: "【中間】コース（または球速）のみを少しずらす" },
-        { score:  1, text: "【揺さぶり】直前から球速差と目線を大きく変えて外す" }
+        { score: -1, text: "直前と同じ球種・コース系統で畳みかける" },
+        { score:  0, text: "コースまたは球速のみを少しずらす" },
+        { score:  1, text: "直前から球速差と目線を大きく変えて外す" }
       ]
     },
     {
@@ -871,9 +895,9 @@
       leftDesc: "球数を抑えるため早いカウントから積極的にバットに当てさせ、守備を信じて凡打に仕留める効率重視派",
       rightDesc: "球数が増えてでもバットに当てさせず、空振り三振を奪うことでインプレーの事故を完全に消す封殺派",
       levels: [
-        { score: -1, text: "【早期打たせ】球数を抑えるため早い段階から打たせて取る" },
-        { score:  0, text: "【中間】追い込むまでは打たせ、2ストライク後は三振も狙う" },
-        { score:  1, text: "【三振奪取】球数が増えてでも空振り・三振で完全にリスクを消す" }
+        { score: -1, text: "球数を抑えるため早い段階から打たせて取る" },
+        { score:  0, text: "追い込むまでは打たせ、2ストライク後は三振も狙う" },
+        { score:  1, text: "球数が増えてでも空振り・三振で完全にリスクを消す" }
       ]
     },
     {
@@ -885,9 +909,9 @@
       leftDesc: "カウントや走者状況に応じた野球の定石（王道パターン）に忠実に組み立てる",
       rightDesc: "打者の頭にある定石やセオリーの逆を突き、読みを外す意表の配球を仕掛ける",
       levels: [
-        { score: -1, text: "【定石遵守】状況に応じた野球のセオリー通りに組む" },
-        { score:  0, text: "【中間】定石をベースにしつつ1球だけ変化をつける" },
-        { score:  1, text: "【裏かき】打者の読みと定石の逆を突く意表の球を使う" }
+        { score: -1, text: "状況に応じた野球のセオリー通りに組む" },
+        { score:  0, text: "セオリーをベースにしつつ1球だけ変化をつける" },
+        { score:  1, text: "打者の読みとセオリーの逆を突く意表の球を使う" }
       ]
     },
     {
@@ -899,9 +923,9 @@
       leftDesc: "バットに当たった際に打球角度を下げる低め・沈む球を使い、内野ゴロや併殺を狙う",
       rightDesc: "バットに当たった際に差し込んで打球を上げさせる高めの球威・軌道を使い、外野フライや内野飛球を狙う",
       levels: [
-        { score: -1, text: "【ゴロ誘導】低め・沈む軌道で打球角度を下げ、内野ゴロ・併殺を誘う" },
-        { score:  0, text: "【中間】高低を織り交ぜ、ゴロとフライの両面で打ち取る" },
-        { score:  1, text: "【フライ誘導】高めの球威・軌道で差し込み、外野フライ・内野飛球を誘う" }
+        { score: -1, text: "低め・沈む軌道で打球角度を下げ、内野ゴロ・併殺を誘う" },
+        { score:  0, text: "高低を織り交ぜ、ゴロとフライの両面で打ち取る" },
+        { score:  1, text: "高めの球威・軌道で差し込み、外野フライ・内野飛球を誘う" }
       ]
     }
   ];
@@ -922,7 +946,8 @@
     currentConf: null,
     taskStartTime: 0,
     responses: [],
-    uploadedCount: 0
+    uploadedCount: 0,
+    latestDiagnosis: null
   };
 
   document.getElementById("respondent-id").value =
@@ -1102,7 +1127,7 @@
   }
 
   // =========================================================================
-  // 4. Googleスプレッドシート（GAS）への自動集計送信 & CSV生成
+  // 4. Googleスプレッドシート（GAS）への自動集計送信
   // =========================================================================
   function buildLongRows(responseList) {
     const headers = [
@@ -1136,35 +1161,6 @@
     return rows;
   }
 
-  function buildWideRows(responseList) {
-    const headers = [
-      "respondent_id", "perspective", "consent_agreed", "consent_timestamp",
-      "age", "gender", "role", "highest_level", "exp_years", "handedness", "calling_involvement", "data_literacy",
-      "attr_order", "block_num", "is_extension", "task_number", "is_practice",
-      "chosen_plan", "confidence", "rt_ms",
-      "ctx_count", "ctx_runners", "ctx_batter", "ctx_prev_pitch", "ctx_pitcher_state",
-      "planA_risk", "planA_info", "planA_sequence", "planA_out_goal", "planA_style", "planA_batted_ball",
-      "planB_risk", "planB_info", "planB_sequence", "planB_out_goal", "planB_style", "planB_batted_ball",
-      "answered_timestamp"
-    ];
-    const rows = [headers];
-    const d = state.demographics;
-
-    responseList.forEach(r => {
-      rows.push([
-        state.respondentId, state.perspective, 1, state.consentTimestamp,
-        d.age, d.gender, d.role, d.highest_level, d.exp_years, d.handedness, d.calling_involvement, d.data_literacy,
-        r.attr_order, r.block_num, r.is_extension, r.task_number, r.is_practice,
-        r.chosen_plan, r.confidence, r.rt_ms,
-        r.context.count, r.context.runners, r.context.batter, r.context.prev_pitch, r.context.pitcher_state,
-        r.planA.risk.score, r.planA.info.score, r.planA.sequence.score, r.planA.out_goal.score, r.planA.style.score, r.planA.batted_ball.score,
-        r.planB.risk.score, r.planB.info.score, r.planB.sequence.score, r.planB.out_goal.score, r.planB.style.score, r.planB.batted_ball.score,
-        r.timestamp
-      ]);
-    });
-    return rows;
-  }
-
   async function syncToGoogleSheet(silent) {
     const box = document.getElementById("sync-status-box");
     const txt = document.getElementById("sync-status-text");
@@ -1173,7 +1169,7 @@
     if (!SURVEY_CONFIG.gasEndpointUrl) {
       if (!silent) {
         box.className = "sync-status sync-local";
-        txt.textContent = "ローカルテストモード（集計URL未設定のため送信はスキップされました。下のCSVボタンからデータを保存できます）";
+        txt.textContent = "ローカルテストモード（集計URL未設定のため送信はスキップされました）";
         retryBtn.classList.add("hidden");
       }
       return;
@@ -1215,7 +1211,7 @@
     } catch (err) {
       if (!silent) {
         box.className = "sync-status sync-err";
-        txt.textContent = "⚠ 送信に失敗しました（通信環境をご確認ください）。「再送信する」を押すか、下のCSVをダウンロードして保存してください。";
+        txt.textContent = "⚠ 送信に失敗しました（通信環境をご確認ください）。「再送信する」を押してください。";
         retryBtn.classList.remove("hidden");
       }
     }
@@ -1384,19 +1380,235 @@
       '<div class="stat-box"><div class="stat-label">平均回答時間</div><div class="stat-val">' + avgRtSec + ' 秒</div></div>' +
       '<div class="stat-box"><div class="stat-label">プランA / B 比率</div><div class="stat-val">' + rateA + '% / ' + (100 - rateA) + '%</div></div>' +
       '<div class="stat-box"><div class="stat-label">平均確信度</div><div class="stat-val">' + avgConf + '</div></div>';
+
+    // 画像生成用に最新診断結果を保存
+    state.latestDiagnosis = {
+      perspectiveBadge: pConf.badge,
+      subLabel: pConf.subLabel,
+      nTasks: mainRes.length,
+      archetypeTitle: archetypeTitle,
+      archetypeDesc: archetypeDesc,
+      matrixType: matrixType,
+      matrixDesc: matrixDesc,
+      axisResults: axisResults
+    };
   }
 
-  function downloadCsv(filename, rows) {
-    const csv = "\uFEFF" + rows.map(r => r.map(v => {
-      const s = String(v == null ? "" : v);
-      return (s.indexOf(",") >= 0 || s.indexOf('"') >= 0 || s.indexOf("\n") >= 0) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    }).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  // =========================================================================
+  // 7. 診断カルテのPNG画像生成・ダウンロード（Canvas描画）
+  // =========================================================================
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function wrapJapaneseText(ctx, text, maxWidth) {
+    const lines = [];
+    let currentLine = "";
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ctx.measureText(currentLine + ch).width > maxWidth && currentLine !== "") {
+        lines.push(currentLine);
+        currentLine = ch;
+      } else {
+        currentLine += ch;
+      }
+    }
+    if (currentLine) lines.push(currentLine);
+    return lines;
+  }
+
+  function generateAndDownloadKarteImage() {
+    const d = state.latestDiagnosis;
+    if (!d) return;
+
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const W = 1200;
+    const PAD = 44;
+    const INNER_W = W - PAD * 2;
+    const fontBase = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
+
+    // 折り返し行数を事前計算して全体の高さを決定
+    ctx.font = "22px " + fontBase;
+    const archDescLines = wrapJapaneseText(ctx, d.archetypeDesc, INNER_W - 64);
+
+    ctx.font = "20px " + fontBase;
+    const matDescLines = wrapJapaneseText(ctx, d.matrixDesc, INNER_W - 56);
+
+    const headerH = 110;
+    const archBoxH = 120 + archDescLines.length * 32;
+    const matBoxH = 95 + matDescLines.length * 30;
+    const axisCardH = 112;
+    const axisGap = 14;
+    const axesTotalH = d.axisResults.length * (axisCardH + axisGap);
+    const footerH = 64;
+
+    const H = headerH + 28 + archBoxH + 20 + matBoxH + 28 + axesTotalH + footerH;
+    canvas.width = W;
+    canvas.height = H;
+
+    // 背景
+    ctx.fillStyle = "#f4f6f9";
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. トップヘッダー
+    ctx.fillStyle = "#1b365d";
+    ctx.fillRect(0, 0, W, headerH);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 32px " + fontBase;
+    ctx.textAlign = "left";
+    ctx.fillText("野球配球イデオロギー診断カルテ（6軸分析）", PAD, 52);
+
+    ctx.fillStyle = "#90cdf4";
+    ctx.font = "bold 20px " + fontBase;
+    ctx.fillText("回答視点: " + d.perspectiveBadge + "   |   回答数: 本番 " + d.nTasks + " 問   |   ID: " + state.respondentId, PAD, 88);
+
+    let y = headerH + 28;
+
+    // 2. 総合アーキタイプバナー
+    roundRect(ctx, PAD, y, INNER_W, archBoxH, 14);
+    ctx.fillStyle = "#24477a";
+    ctx.fill();
+
+    ctx.fillStyle = "#90cdf4";
+    ctx.font = "bold 18px " + fontBase;
+    ctx.fillText(d.subLabel + " (N = " + d.nTasks + " TASKS)", PAD + 32, y + 38);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 34px " + fontBase;
+    ctx.fillText(d.archetypeTitle, PAD + 32, y + 82);
+
+    ctx.fillStyle = "#edf2f7";
+    ctx.font = "22px " + fontBase;
+    archDescLines.forEach((line, idx) => {
+      ctx.fillText(line, PAD + 32, y + 120 + idx * 32);
+    });
+
+    y += archBoxH + 20;
+
+    // 3. 2次元アウト奪取スタイルボックス
+    roundRect(ctx, PAD, y, INNER_W, matBoxH, 10);
+    ctx.fillStyle = "#edf2f7";
+    ctx.fill();
+    ctx.fillStyle = "#1b365d";
+    ctx.fillRect(PAD, y, 8, matBoxH);
+
+    ctx.fillStyle = "#1b365d";
+    ctx.font = "bold 18px " + fontBase;
+    ctx.fillText("▼ 軸4（球数意識）× 軸6（打球角度）の2次元アウト奪取スタイル", PAD + 28, y + 34);
+
+    ctx.fillStyle = "#1a202c";
+    ctx.font = "bold 24px " + fontBase;
+    ctx.fillText(d.matrixType, PAD + 28, y + 68);
+
+    ctx.fillStyle = "#4a5568";
+    ctx.font = "20px " + fontBase;
+    matDescLines.forEach((line, idx) => {
+      ctx.fillText(line, PAD + 28, y + 100 + idx * 30);
+    });
+
+    y += matBoxH + 28;
+
+    // 4. 6軸の両極スペクトラムバー
+    d.axisResults.forEach(res => {
+      roundRect(ctx, PAD, y, INNER_W, axisCardH, 10);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#d1d9e6";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // 軸名
+      ctx.fillStyle = "#1b365d";
+      ctx.font = "bold 22px " + fontBase;
+      ctx.textAlign = "left";
+      ctx.fillText(res.attr.label, PAD + 24, y + 34);
+
+      // スコアバッジテキスト
+      const s = res.score;
+      let stanceText = "中立・バランス (0)";
+      let stanceColor = "#4a5568";
+      if (s < 0) {
+        stanceText = "◀ " + res.attr.leftPole + " (" + s + ")";
+        stanceColor = "#2b6cb0";
+      } else if (s > 0) {
+        stanceText = res.attr.rightPole + " (+" + s + ") ▶";
+        stanceColor = "#c53030";
+      }
+      ctx.fillStyle = stanceColor;
+      ctx.font = "bold 21px " + fontBase;
+      ctx.textAlign = "right";
+      ctx.fillText(stanceText, PAD + INNER_W - 24, y + 34);
+
+      // 左右両極ラベル
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#2b6cb0";
+      ctx.font = "bold 18px " + fontBase;
+      ctx.fillText("◀ " + res.attr.leftPole + " (-100)", PAD + 24, y + 64);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#c53030";
+      ctx.fillText("(+100) " + res.attr.rightPole + " ▶", PAD + INNER_W - 24, y + 64);
+
+      // バー描画
+      const barX = PAD + 24;
+      const barY = y + 76;
+      const barW = INNER_W - 48;
+      const barH = 20;
+      const centerX = barX + barW / 2;
+
+      roundRect(ctx, barX, barY, barW, barH, 10);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.fill();
+
+      const fillW = (Math.abs(s) / 100) * (barW / 2);
+      if (s < 0 && fillW > 0) {
+        ctx.fillStyle = "#2b6cb0";
+        ctx.fillRect(centerX - fillW, barY, fillW, barH);
+      } else if (s > 0 && fillW > 0) {
+        ctx.fillStyle = "#c53030";
+        ctx.fillRect(centerX, barY, fillW, barH);
+      }
+
+      // 中央線 (0)
+      ctx.fillStyle = "#4a5568";
+      ctx.fillRect(centerX - 2, barY - 2, 4, barH + 4);
+
+      y += axisCardH + axisGap;
+    });
+
+    // 5. フッター
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#4a5568";
+    ctx.font = "18px " + fontBase;
+    ctx.fillText("野球の配球意思決定に関する意識調査（責任者: Twitter @gobou1617）", PAD, y + 34);
+
+    ctx.textAlign = "right";
+    ctx.fillText("https://gobou77gobou-max.github.io/-/", PAD + INNER_W, y + 34);
+
+    // PNG変換＆ダウンロード＋プレビュー表示
+    const dataUrl = canvas.toDataURL("image/png");
+    const filename = "pitch_karte_" + state.perspective + "_" + state.respondentId + ".png";
+
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    // スマホブラウザでの長押し保存用にプレビュー画像も画面内に表示
+    const previewArea = document.getElementById("image-preview-area");
+    const imgEl = document.getElementById("generated-karte-img");
+    imgEl.src = dataUrl;
+    previewArea.classList.remove("hidden");
   }
 
   // イベント登録
@@ -1482,14 +1694,7 @@
     }
   });
 
-  document.getElementById("btn-download-long").addEventListener("click", () => {
-    downloadCsv("pitch_survey_long_" + state.perspective + "_" + state.respondentId + ".csv", buildLongRows(state.responses));
-  });
-
-  document.getElementById("btn-download-wide").addEventListener("click", () => {
-    downloadCsv("pitch_survey_wide_" + state.perspective + "_" + state.respondentId + ".csv", buildWideRows(state.responses));
-  });
-
+  document.getElementById("btn-download-img").addEventListener("click", generateAndDownloadKarteImage);
   document.getElementById("btn-restart").addEventListener("click", () => location.reload());
 })();
 </script>
