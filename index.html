@@ -313,7 +313,7 @@
     }
     .sync-sending { background: #ebf8ff; border: 1px solid #90cdf4; color: #2b6cb0; }
     .sync-ok { background: #f0fff4; border: 1px solid #9ae6b4; color: #22543d; }
-    .sync-err { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; }
+    .sync-err { background: #fffaf0; border: 1px solid #f6ad55; color: #9c4221; }
     .sync-local { background: #edf2f7; border: 1px solid #cbd5e0; color: #2d3748; }
 
     /* 診断カルテUI */
@@ -746,10 +746,10 @@
   <div id="screen-complete" class="card hidden">
     <h2 id="complete-main-title">あなたの配球イデオロギー診断カルテ（6軸分析）</h2>
 
-    <!-- 自動集計送信ステータス -->
+    <!-- 自動集計送信ステータス（失敗時は自動リトライ） -->
     <div id="sync-status-box" class="sync-status sync-sending">
       <span id="sync-status-text">回答データを集計サーバーへ送信しています...</span>
-      <button type="button" class="btn btn-secondary hidden" id="btn-retry-sync" style="padding:7px 14px;font-size:0.85rem;">再送信する</button>
+      <button type="button" class="btn btn-secondary hidden" id="btn-retry-sync" style="padding:7px 14px;font-size:0.85rem;">今すぐ再送信する</button>
     </div>
 
     <!-- 総合アーキタイプ判定（全61パターン＋対応投手3名） -->
@@ -800,7 +800,7 @@
   // 【設定セクション】Google Apps Script のURL
   // =========================================================================
   const SURVEY_CONFIG = {
-    gasEndpointUrl: "https://script.google.com/macros/s/AKfycbzF_5b9UvQ-_IybUGpusZtzFPJu3TqlN_K6oqTgirk/exec",
+    gasEndpointUrl: "https://script.google.com/macros/s/AKfycbyHdS5W_x_UBTMHCPYWsGNqE4-8Xe6PAPJbv5NkCC13u3rpvj9TFL1Eii4P19vodJ0l/exec",
     organizerTwitterHandle: "@gobou1617",
     organizerTwitterUrl: "https://x.com/gobou1617",
     initialPracticeCount: 1,
@@ -960,9 +960,7 @@
     legend: "黒田 博樹（元広島・ヤンキース）"
   };
 
-  // キーは2つの極ID（例: "risk_L", "info_R"）をアルファベット順にソートして "+" で連結したもの
   const ARCHETYPE_MAP = {
-    // グループ1: risk × info
     "info_L+risk_L": {
       no: 1,
       title: "王道パワー・ストライク先行型",
@@ -995,8 +993,6 @@
       mlb: "ソニー・グレイ（レッドソックス）",
       legend: "上原 浩治（元巨人・レッドソックス）"
     },
-
-    // グループ2: risk × sequence
     "risk_L+sequence_L": {
       no: 5,
       title: "剛速制球・連続アタック型",
@@ -1029,8 +1025,6 @@
       mlb: "ブレイク・スネル（ドジャース）",
       legend: "ペドロ・マルティネス（元レッドソックス他）"
     },
-
-    // グループ3: risk × out_goal
     "out_goal_L+risk_L": {
       no: 9,
       title: "超効率・打たせて取る省エネ型",
@@ -1063,8 +1057,6 @@
       mlb: "ディラン・シース（ブルージェイズ）",
       legend: "野茂 英雄（元近鉄・ドジャース他）"
     },
-
-    // グループ4: risk × style
     "risk_L+style_L": {
       no: 13,
       title: "鉄壁の王道セオリー重視型",
@@ -1097,8 +1089,6 @@
       mlb: "ヨアン・デュラン（フィリーズ）",
       legend: "伊良部 秀輝（元ロッテ・ヤンキース他）"
     },
-
-    // グループ5: risk × batted_ball
     "batted_ball_L+risk_L": {
       no: 17,
       title: "低め集約・ゴロ量産シンカー型",
@@ -1131,8 +1121,6 @@
       mlb: "ジェイコブ・ミジオロウスキー（ブルワーズ）",
       legend: "マリアノ・リベラ（元ヤンキース）"
     },
-
-    // グループ6: info × sequence
     "info_L+sequence_L": {
       no: 21,
       title: "絶対的エース球威・ゴリ押し型",
@@ -1165,8 +1153,6 @@
       mlb: "山本 由伸（ドジャース）",
       legend: "桑田 真澄（元巨人・パイレーツ）"
     },
-
-    // グループ7: info × out_goal
     "info_L+out_goal_L": {
       no: 25,
       title: "球威信頼・テンポ重視打たせ型",
@@ -1199,8 +1185,6 @@
       mlb: "ギャレット・クロシェ（レッドソックス）",
       legend: "摂津 正（元ソフトバンク）"
     },
-
-    // グループ8: info × style
     "info_L+style_L": {
       no: 29,
       title: "正統派バッテリー・王道育成型",
@@ -1233,8 +1217,6 @@
       mlb: "パブロ・ロペス（ツインズ）",
       legend: "川崎 憲次郎（元ヤクルト・中日）"
     },
-
-    // グループ9: info × batted_ball
     "batted_ball_L+info_L": {
       no: 33,
       title: "重球質・パワーゴロ量産型",
@@ -1267,8 +1249,6 @@
       mlb: "ドリュー・ラスムッセン（レイズ）",
       legend: "和田 毅（元ソフトバンク・カブス）"
     },
-
-    // グループ10: sequence × out_goal
     "out_goal_L+sequence_L": {
       no: 37,
       title: "テンポ重視・連続押し込み打たせ型",
@@ -1301,8 +1281,6 @@
       mlb: "ケイド・スミス（ガーディアンズ）",
       legend: "大野 豊（元広島）"
     },
-
-    // グループ11: sequence × style
     "sequence_L+style_L": {
       no: 41,
       title: "王道ストレート軸・正攻法スタイル",
@@ -1335,8 +1313,6 @@
       mlb: "ルイス・バーランド（ブルージェイズ）",
       legend: "今中 慎二（元中日）"
     },
-
-    // グループ12: sequence × batted_ball
     "batted_ball_L+sequence_L": {
       no: 45,
       title: "低め連続アタック・ゴロ徹底誘導型",
@@ -1369,8 +1345,6 @@
       mlb: "アロルディス・チャップマン（レッドソックス）",
       legend: "村田 兆治（元ロッテ）"
     },
-
-    // グループ13: out_goal × style
     "out_goal_L+style_L": {
       no: 49,
       title: "堅実・定石通り打たせて取る職人型",
@@ -1403,8 +1377,6 @@
       mlb: "ケイド・カバリ（ナショナルズ）",
       legend: "江夏 豊（元阪神・広島他）"
     },
-
-    // グループ14: out_goal × batted_ball
     "batted_ball_L+out_goal_L": {
       no: 53,
       title: "超効率グラウンドボーラー型",
@@ -1437,8 +1409,6 @@
       mlb: "タナー・スコット（ドジャース）",
       legend: "石井 一久（元ヤクルト・ドジャース他）"
     },
-
-    // グループ15: style × batted_ball
     "batted_ball_L+style_L": {
       no: 57,
       title: "王道・低めゴロ徹底セオリー型",
@@ -1478,7 +1448,6 @@
     const top1 = sorted[0];
     const top2 = sorted[1];
 
-    // 全軸が -14 〜 +14 の範囲内であれば均衡バランス型（No.0）
     if (Math.abs(top1.score) < 15) {
       return ARCHETYPE_BALANCE;
     }
@@ -1687,20 +1656,51 @@
   }
 
   // =========================================================================
-  // 5. Googleスプレッドシート（GAS）への自動集計送信
+  // 5. Googleスプレッドシート（GAS）への自動集計送信＆自動リトライ機構
   // =========================================================================
-  function buildLongRows(responseList) {
-    const headers = [
-      "respondent_id", "perspective", "consent_agreed", "consent_timestamp",
-      "age", "gender", "role", "highest_level", "exp_years", "handedness", "calling_involvement", "data_literacy",
-      "attr_order", "block_num", "is_extension", "task_number", "is_practice",
-      "alternative", "chosen", "confidence", "rt_ms",
-      "ctx_count", "ctx_runners", "ctx_batter", "ctx_prev_pitch", "ctx_pitcher_state",
-      "score_risk", "score_info", "score_sequence", "score_out_goal", "score_style", "score_batted_ball",
-      "text_risk", "text_info", "text_sequence", "text_out_goal", "text_style", "text_batted_ball",
-      "answered_timestamp"
-    ];
-    const rows = [headers];
+  const UNSENT_STORAGE_KEY = "pitch_survey_unsent_rows_v1";
+  const LONG_HEADERS = [
+    "respondent_id", "perspective", "consent_agreed", "consent_timestamp",
+    "age", "gender", "role", "highest_level", "exp_years", "handedness", "calling_involvement", "data_literacy",
+    "attr_order", "block_num", "is_extension", "task_number", "is_practice",
+    "alternative", "chosen", "confidence", "rt_ms",
+    "ctx_count", "ctx_runners", "ctx_batter", "ctx_prev_pitch", "ctx_pitcher_state",
+    "score_risk", "score_info", "score_sequence", "score_out_goal", "score_style", "score_batted_ball",
+    "text_risk", "text_info", "text_sequence", "text_out_goal", "text_style", "text_batted_ball",
+    "answered_timestamp"
+  ];
+
+  let isFlushing = false;
+  let retryAttempt = 0;
+  let retryTimerId = null;
+
+  function loadPendingRows() {
+    try {
+      const raw = localStorage.getItem(UNSENT_STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePendingRows(rows) {
+    try {
+      if (!rows || rows.length === 0) {
+        localStorage.removeItem(UNSENT_STORAGE_KEY);
+      } else {
+        localStorage.setItem(UNSENT_STORAGE_KEY, JSON.stringify(rows));
+      }
+    } catch (e) {
+      // ストレージ制限環境は無視してメモリキューで継続
+    }
+  }
+
+  let memoryPendingRows = loadPendingRows();
+
+  function buildDataRowsOnly(responseList) {
+    const rows = [];
     const d = state.demographics;
 
     responseList.forEach(r => {
@@ -1721,7 +1721,23 @@
     return rows;
   }
 
-  async function syncToGoogleSheet(silent) {
+  function enqueueUnsentResponses() {
+    const unsent = state.responses.slice(state.uploadedCount);
+    if (unsent.length === 0) return;
+    const newDataRows = buildDataRowsOnly(unsent);
+    memoryPendingRows = memoryPendingRows.concat(newDataRows);
+    savePendingRows(memoryPendingRows);
+    state.uploadedCount = state.responses.length;
+  }
+
+  function clearRetryTimer() {
+    if (retryTimerId !== null) {
+      clearTimeout(retryTimerId);
+      retryTimerId = null;
+    }
+  }
+
+  async function flushPendingQueue(silent) {
     const box = document.getElementById("sync-status-box");
     const txt = document.getElementById("sync-status-text");
     const retryBtn = document.getElementById("btn-retry-sync");
@@ -1735,9 +1751,10 @@
       return;
     }
 
-    const unsent = state.responses.slice(state.uploadedCount);
-    if (unsent.length === 0) {
-      if (!silent) {
+    if (memoryPendingRows.length === 0) {
+      clearRetryTimer();
+      retryAttempt = 0;
+      if (!silent && state.responses.length > 0) {
         box.className = "sync-status sync-ok";
         txt.textContent = "✓ 回答データの集計サーバーへの記録が完了しました（累計 " + state.responses.length + " 問送信済み）。ご協力ありがとうございました。";
         retryBtn.classList.add("hidden");
@@ -1745,36 +1762,88 @@
       return;
     }
 
+    if (isFlushing) return;
+    isFlushing = true;
+    clearRetryTimer();
+
     if (!silent) {
       box.className = "sync-status sync-sending";
-      txt.textContent = "回答データを集計スプレッドシートへ送信しています...";
+      txt.textContent = retryAttempt > 0
+        ? "回答データを再送信しています...（自動リトライ " + retryAttempt + " 回目）"
+        : "回答データを集計スプレッドシートへ送信しています...";
       retryBtn.classList.add("hidden");
     }
 
+    const batchCount = memoryPendingRows.length;
+    const payloadRows = [LONG_HEADERS].concat(memoryPendingRows.slice(0, batchCount));
+
     try {
-      const rows = buildLongRows(unsent);
       const res = await fetch(SURVEY_CONFIG.gasEndpointUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ rows: rows })
+        body: JSON.stringify({ rows: payloadRows })
       });
       const result = await res.json();
+
       if (result && result.status === "success") {
-        state.uploadedCount = state.responses.length;
-        if (!silent) {
+        memoryPendingRows.splice(0, batchCount);
+        savePendingRows(memoryPendingRows);
+        isFlushing = false;
+
+        if (memoryPendingRows.length > 0) {
+          // 送信中に新しい回答が追加されていた場合は続けて送信
+          flushPendingQueue(silent);
+          return;
+        }
+
+        retryAttempt = 0;
+        if (!silent && state.responses.length > 0) {
           box.className = "sync-status sync-ok";
           txt.textContent = "✓ 回答データの集計サーバーへの記録が完了しました（累計 " + state.responses.length + " 問送信済み）。ご協力ありがとうございました。";
+          retryBtn.classList.add("hidden");
         }
       } else {
         throw new Error(result ? result.message : "Unknown response");
       }
     } catch (err) {
+      isFlushing = false;
+      retryAttempt += 1;
+
+      const backoffMs = [3000, 8000, 15000, 20000][Math.min(retryAttempt - 1, 3)];
+      const waitSec = Math.round(backoffMs / 1000);
+
       if (!silent) {
         box.className = "sync-status sync-err";
-        txt.textContent = "⚠ 送信に失敗しました（通信環境をご確認ください）。「再送信する」を押してください。";
+        txt.textContent = "⚠ 送信に失敗しました（未送信データあり）。" + waitSec + "秒後に自動で再送信します（試行 " + retryAttempt + " 回目）...";
         retryBtn.classList.remove("hidden");
       }
+
+      retryTimerId = setTimeout(() => {
+        flushPendingQueue(silent);
+      }, backoffMs);
     }
+  }
+
+  function syncToGoogleSheet(silent) {
+    enqueueUnsentResponses();
+    flushPendingQueue(silent);
+  }
+
+  // ネットワーク復帰・タブ再表示・初回ロード時の自動送信トリガー
+  window.addEventListener("online", () => {
+    if (memoryPendingRows.length > 0) {
+      flushPendingQueue(document.getElementById("screen-complete").classList.contains("hidden"));
+    }
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && memoryPendingRows.length > 0) {
+      flushPendingQueue(document.getElementById("screen-complete").classList.contains("hidden"));
+    }
+  });
+
+  if (memoryPendingRows.length > 0) {
+    flushPendingQueue(true);
   }
 
   // =========================================================================
@@ -1845,7 +1914,6 @@
       return { attr, score: polarityScore, battleCount };
     });
 
-    // 全61パターンから該当タイプを取得
     const arch = resolveArchetype(axisResults);
 
     document.getElementById("archetype-banner").innerHTML =
@@ -1919,359 +1987,5 @@
             '<div class="bipolar-center-line"></div>' +
             barHtml +
           '</div>' +
-          '<div class="bipolar-note">トレードオフ発生回数: ' + res.battleCount + ' / ' + mainRes.length + ' 問</div>' +
-        '</div>'
-      );
-    }).join("");
-
-    const avgRtSec = (mainRes.reduce((s, r) => s + r.rt_ms, 0) / mainRes.length / 1000).toFixed(1);
-    const rateA = Math.round((mainRes.filter(r => r.chosen_plan === "A").length / mainRes.length) * 100);
-    const avgConf = (mainRes.reduce((s, r) => s + r.confidence, 0) / mainRes.length).toFixed(2);
-
-    document.getElementById("quality-stats").innerHTML =
-      '<div class="stat-box"><div class="stat-label">本番回答数（累計）</div><div class="stat-val">' + mainRes.length + ' 問（第' + state.currentBlock + 'ブロック）</div></div>' +
-      '<div class="stat-box"><div class="stat-label">平均回答時間</div><div class="stat-val">' + avgRtSec + ' 秒</div></div>' +
-      '<div class="stat-box"><div class="stat-label">プランA / B 比率</div><div class="stat-val">' + rateA + '% / ' + (100 - rateA) + '%</div></div>' +
-      '<div class="stat-box"><div class="stat-label">平均確信度</div><div class="stat-val">' + avgConf + '</div></div>';
-
-    // 画像生成用に最新診断結果を保存
-    state.latestDiagnosis = {
-      perspectiveBadge: pConf.badge,
-      subLabel: pConf.subLabel,
-      nTasks: mainRes.length,
-      arch: arch,
-      matrixType: matrixType,
-      matrixDesc: matrixDesc,
-      axisResults: axisResults
-    };
-  }
-
-  // =========================================================================
-  // 8. 診断カルテのPNG画像生成・ダウンロード（Canvas描画）
-  // =========================================================================
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
-  }
-
-  function wrapJapaneseText(ctx, text, maxWidth) {
-    const lines = [];
-    let currentLine = "";
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ctx.measureText(currentLine + ch).width > maxWidth && currentLine !== "") {
-        lines.push(currentLine);
-        currentLine = ch;
-      } else {
-        currentLine += ch;
-      }
-    }
-    if (currentLine) lines.push(currentLine);
-    return lines;
-  }
-
-  function generateAndDownloadKarteImage() {
-    const d = state.latestDiagnosis;
-    if (!d) return;
-
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const W = 1200;
-    const PAD = 44;
-    const INNER_W = W - PAD * 2;
-    const fontBase = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
-
-    ctx.font = "22px " + fontBase;
-    const archDescLines = wrapJapaneseText(ctx, d.arch.desc, INNER_W - 64);
-
-    ctx.font = "20px " + fontBase;
-    const matDescLines = wrapJapaneseText(ctx, d.matrixDesc, INNER_W - 56);
-
-    const headerH = 110;
-    const pitcherPanelH = 114;
-    const archBoxH = 132 + archDescLines.length * 32 + pitcherPanelH;
-    const matBoxH = 95 + matDescLines.length * 30;
-    const axisCardH = 112;
-    const axisGap = 14;
-    const axesTotalH = d.axisResults.length * (axisCardH + axisGap);
-    const footerH = 64;
-
-    const H = headerH + 28 + archBoxH + 20 + matBoxH + 28 + axesTotalH + footerH;
-    canvas.width = W;
-    canvas.height = H;
-
-    // 背景
-    ctx.fillStyle = "#f4f6f9";
-    ctx.fillRect(0, 0, W, H);
-
-    // 1. トップヘッダー
-    ctx.fillStyle = "#1b365d";
-    ctx.fillRect(0, 0, W, headerH);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 32px " + fontBase;
-    ctx.textAlign = "left";
-    ctx.fillText("野球配球イデオロギー診断カルテ（6軸分析）", PAD, 52);
-
-    ctx.fillStyle = "#90cdf4";
-    ctx.font = "bold 20px " + fontBase;
-    ctx.fillText("回答視点: " + d.perspectiveBadge + "   |   回答数: 本番 " + d.nTasks + " 問   |   ID: " + state.respondentId, PAD, 88);
-
-    let y = headerH + 28;
-
-    // 2. 総合アーキタイプバナー（61タイプ＋対応投手3名）
-    roundRect(ctx, PAD, y, INNER_W, archBoxH, 14);
-    ctx.fillStyle = "#24477a";
-    ctx.fill();
-
-    ctx.fillStyle = "#90cdf4";
-    ctx.font = "bold 18px " + fontBase;
-    ctx.fillText(d.subLabel + " · TYPE No." + d.arch.no + " (N = " + d.nTasks + " TASKS)", PAD + 32, y + 38);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 34px " + fontBase;
-    ctx.fillText(d.arch.title, PAD + 32, y + 82);
-
-    ctx.fillStyle = "#edf2f7";
-    ctx.font = "22px " + fontBase;
-    archDescLines.forEach((line, idx) => {
-      ctx.fillText(line, PAD + 32, y + 120 + idx * 32);
-    });
-
-    // 対応投手3名パネル描画
-    const pPanelY = y + 124 + archDescLines.length * 32;
-    const pPanelX = PAD + 32;
-    const pPanelW = INNER_W - 64;
-    roundRect(ctx, pPanelX, pPanelY, pPanelW, 96, 10);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.38)";
-    ctx.fill();
-
-    ctx.fillStyle = "#bee3f8";
-    ctx.font = "bold 16px " + fontBase;
-    ctx.fillText("▼ この戦術タイプに近い投球スタイルの投手", pPanelX + 18, pPanelY + 26);
-
-    const colW = (pPanelW - 36) / 3;
-    const pitcherCols = [
-      { label: "日本国内（NPB現役）", name: d.arch.npb },
-      { label: "MLB（現役）", name: d.arch.mlb },
-      { label: "引退レジェンド", name: d.arch.legend }
-    ];
-    pitcherCols.forEach((col, i) => {
-      const cx = pPanelX + 18 + i * colW;
-      ctx.fillStyle = "#90cdf4";
-      ctx.font = "bold 15px " + fontBase;
-      ctx.fillText(col.label, cx, pPanelY + 52);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 19px " + fontBase;
-      ctx.fillText(col.name, cx, pPanelY + 78);
-    });
-
-    y += archBoxH + 20;
-
-    // 3. 2次元アウト奪取スタイルボックス
-    roundRect(ctx, PAD, y, INNER_W, matBoxH, 10);
-    ctx.fillStyle = "#edf2f7";
-    ctx.fill();
-    ctx.fillStyle = "#1b365d";
-    ctx.fillRect(PAD, y, 8, matBoxH);
-
-    ctx.fillStyle = "#1b365d";
-    ctx.font = "bold 18px " + fontBase;
-    ctx.fillText("▼ 軸4（球数意識）× 軸6（打球角度）の2次元アウト奪取スタイル", PAD + 28, y + 34);
-
-    ctx.fillStyle = "#1a202c";
-    ctx.font = "bold 24px " + fontBase;
-    ctx.fillText(d.matrixType, PAD + 28, y + 68);
-
-    ctx.fillStyle = "#4a5568";
-    ctx.font = "20px " + fontBase;
-    matDescLines.forEach((line, idx) => {
-      ctx.fillText(line, PAD + 28, y + 100 + idx * 30);
-    });
-
-    y += matBoxH + 28;
-
-    // 4. 6軸の両極スペクトラムバー
-    d.axisResults.forEach(res => {
-      roundRect(ctx, PAD, y, INNER_W, axisCardH, 10);
-      ctx.fillStyle = "#ffffff";
-      ctx.fill();
-      ctx.strokeStyle = "#d1d9e6";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = "#1b365d";
-      ctx.font = "bold 22px " + fontBase;
-      ctx.textAlign = "left";
-      ctx.fillText(res.attr.label, PAD + 24, y + 34);
-
-      const s = res.score;
-      let stanceText = "中立・バランス (0)";
-      let stanceColor = "#4a5568";
-      if (s < 0) {
-        stanceText = "◀ " + res.attr.leftPole + " (" + s + ")";
-        stanceColor = "#2b6cb0";
-      } else if (s > 0) {
-        stanceText = res.attr.rightPole + " (+" + s + ") ▶";
-        stanceColor = "#c53030";
-      }
-      ctx.fillStyle = stanceColor;
-      ctx.font = "bold 21px " + fontBase;
-      ctx.textAlign = "right";
-      ctx.fillText(stanceText, PAD + INNER_W - 24, y + 34);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = "#2b6cb0";
-      ctx.font = "bold 18px " + fontBase;
-      ctx.fillText("◀ " + res.attr.leftPole + " (-100)", PAD + 24, y + 64);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#c53030";
-      ctx.fillText("(+100) " + res.attr.rightPole + " ▶", PAD + INNER_W - 24, y + 64);
-
-      const barX = PAD + 24;
-      const barY = y + 76;
-      const barW = INNER_W - 48;
-      const barH = 20;
-      const centerX = barX + barW / 2;
-
-      roundRect(ctx, barX, barY, barW, barH, 10);
-      ctx.fillStyle = "#e2e8f0";
-      ctx.fill();
-
-      const fillW = (Math.abs(s) / 100) * (barW / 2);
-      if (s < 0 && fillW > 0) {
-        ctx.fillStyle = "#2b6cb0";
-        ctx.fillRect(centerX - fillW, barY, fillW, barH);
-      } else if (s > 0 && fillW > 0) {
-        ctx.fillStyle = "#c53030";
-        ctx.fillRect(centerX, barY, fillW, barH);
-      }
-
-      ctx.fillStyle = "#4a5568";
-      ctx.fillRect(centerX - 2, barY - 2, 4, barH + 4);
-
-      y += axisCardH + axisGap;
-    });
-
-    // 5. フッター
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#4a5568";
-    ctx.font = "18px " + fontBase;
-    ctx.fillText("野球の配球意思決定に関する意識調査（責任者: Twitter @gobou1617）", PAD, y + 34);
-
-    ctx.textAlign = "right";
-    ctx.fillText("https://gobou77gobou-max.github.io/-/", PAD + INNER_W, y + 34);
-
-    // PNG変換＆ダウンロード＋プレビュー表示
-    const dataUrl = canvas.toDataURL("image/png");
-    const filename = "pitch_karte_" + state.perspective + "_" + state.respondentId + ".png";
-
-    const link = document.createElement("a");
-    link.href = dataUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    const previewArea = document.getElementById("image-preview-area");
-    const imgEl = document.getElementById("generated-karte-img");
-    imgEl.src = dataUrl;
-    previewArea.classList.remove("hidden");
-  }
-
-  // イベント登録
-  document.getElementById("btn-start").addEventListener("click", function() {
-    if (this.disabled) return;
-
-    state.respondentId = document.getElementById("respondent-id").value.trim();
-    state.consentTimestamp = new Date().toISOString();
-    state.demographics = {
-      age: document.getElementById("attr-age").value,
-      gender: document.getElementById("attr-gender").value,
-      role: document.getElementById("attr-role").value,
-      highest_level: document.getElementById("attr-level").value,
-      exp_years: document.getElementById("attr-exp-years").value,
-      handedness: document.getElementById("attr-handed").value,
-      calling_involvement: document.getElementById("attr-calling-exp").value,
-      data_literacy: document.getElementById("attr-data-literacy").value
-    };
-
-    state.attrOrder = shuffleArray(ATTRIBUTE_SPECS);
-    state.tasks = [];
-    state.responses = [];
-    state.uploadedCount = 0;
-    state.currentIdx = 0;
-    state.currentBlock = 1;
-
-    appendTasks(SURVEY_CONFIG.initialPracticeCount, SURVEY_CONFIG.initialMainCount, 1);
-
-    document.getElementById("screen-intro").classList.add("hidden");
-    document.getElementById("screen-task").classList.remove("hidden");
-    document.getElementById("resp-id-display").textContent = "ID: " + state.respondentId;
-    renderTask();
-    window.scrollTo(0, 0);
-  });
-
-  document.getElementById("btn-add-more").addEventListener("click", function() {
-    state.currentBlock += 1;
-    appendTasks(0, SURVEY_CONFIG.extensionBatchSize, state.currentBlock);
-    document.getElementById("screen-gate").classList.add("hidden");
-    document.getElementById("screen-task").classList.remove("hidden");
-    renderTask();
-    window.scrollTo(0, 0);
-  });
-
-  document.getElementById("btn-go-complete").addEventListener("click", function() {
-    showComplete();
-    window.scrollTo(0, 0);
-  });
-
-  document.getElementById("btn-retry-sync").addEventListener("click", () => syncToGoogleSheet(false));
-  document.getElementById("th-plan-a").addEventListener("click", () => selectPlan("A"));
-  document.getElementById("th-plan-b").addEventListener("click", () => selectPlan("B"));
-  document.getElementById("btn-choose-a").addEventListener("click", () => selectPlan("A"));
-  document.getElementById("btn-choose-b").addEventListener("click", () => selectPlan("B"));
-  document.querySelectorAll(".likert-btn").forEach(btn => {
-    btn.addEventListener("click", () => selectConfidence(Number(btn.getAttribute("data-val"))));
-  });
-
-  document.getElementById("btn-next").addEventListener("click", function() {
-    if (state.currentChoice === null || state.currentConf === null) return;
-    const task = state.tasks[state.currentIdx];
-    state.responses.push({
-      attr_order: state.attrOrder.map(a => a.key).join("|"),
-      block_num: task.blockNum,
-      is_extension: task.isExtension,
-      task_number: task.taskNumber,
-      is_practice: task.isPractice ? 1 : 0,
-      context: task.context,
-      planA: task.planA,
-      planB: task.planB,
-      chosen_plan: state.currentChoice,
-      confidence: state.currentConf,
-      rt_ms: Date.now() - state.taskStartTime,
-      timestamp: new Date().toISOString()
-    });
-    state.currentIdx++;
-    if (state.currentIdx < state.tasks.length) {
-      renderTask();
-      window.scrollTo(0, 0);
-    } else {
-      showGateScreen();
-      window.scrollTo(0, 0);
-    }
-  });
-
-  document.getElementById("btn-download-img").addEventListener("click", generateAndDownloadKarteImage);
-  document.getElementById("btn-restart").addEventListener("click", () => location.reload());
-})();
-</script>
-</body>
-</html>
+          '<div class="bipolar-note">トレード
+        
