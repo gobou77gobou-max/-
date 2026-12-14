@@ -321,12 +321,49 @@
       background: linear-gradient(135deg, #1b365d 0%, #2c5282 100%);
       color: #fff;
       border-radius: 10px;
-      padding: 20px 24px;
+      padding: 22px 24px;
       margin-bottom: 16px;
     }
     .archetype-sub { font-size: 0.8rem; color: #90cdf4; font-weight: 700; letter-spacing: 0.05em; }
-    .archetype-title { font-size: 1.4rem; font-weight: 800; margin: 4px 0 8px; }
-    .archetype-desc { font-size: 0.92rem; opacity: 0.95; margin: 0; }
+    .archetype-title { font-size: 1.45rem; font-weight: 800; margin: 4px 0 8px; }
+    .archetype-desc { font-size: 0.93rem; opacity: 0.95; margin: 0 0 16px; }
+
+    /* 対応投手3名グリッド */
+    .pitchers-panel {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .pitchers-panel-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #bee3f8;
+      margin-bottom: 10px;
+      letter-spacing: 0.03em;
+    }
+    .pitchers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .pitcher-chip {
+      background: rgba(15, 23, 42, 0.35);
+      border-radius: 6px;
+      padding: 9px 12px;
+    }
+    .pitcher-cat {
+      display: block;
+      font-size: 0.72rem;
+      color: #90cdf4;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+    .pitcher-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
 
     .matrix-box {
       background: #edf2f7;
@@ -715,7 +752,7 @@
       <button type="button" class="btn btn-secondary hidden" id="btn-retry-sync" style="padding:7px 14px;font-size:0.85rem;">再送信する</button>
     </div>
 
-    <!-- 総合アーキタイプ判定 -->
+    <!-- 総合アーキタイプ判定（全61パターン＋対応投手3名） -->
     <div class="archetype-banner" id="archetype-banner"></div>
 
     <!-- 軸4 × 軸6 2次元アウト奪取スタイル判定 -->
@@ -760,18 +797,12 @@
 <script>
 (function() {
   // =========================================================================
-  // 【設定セクション】Google Apps Script のURLを設定する場合はここに入力
+  // 【設定セクション】Google Apps Script のURL
   // =========================================================================
   const SURVEY_CONFIG = {
-    // Google Apps Script でデプロイしたウェブアプリURLを貼り付けてください
-    // （空欄 "" の場合は送信をスキップし、ローカル診断モードで動作します）
-    gasEndpointUrl: "https://script.google.com/macros/s/AKfycbzF_5b9UvQ-_IybUGpusZtzFPJu3TqlN_K6oqTgirk/exec",",
-
-    // 調査責任者情報（Twitter / X）
+    gasEndpointUrl: "https://script.google.com/macros/s/AKfycbzF_5b9UvQ-_IybUGpusZtzFPJu3TqlN_K6oqTgirk/exec",
     organizerTwitterHandle: "@gobou1617",
     organizerTwitterUrl: "https://x.com/gobou1617",
-
-    // 問題数設定（初回：練習1問＋本番7問＝計8問、追加希望時：＋6問ずつ）
     initialPracticeCount: 1,
     initialMainCount: 7,
     extensionBatchSize: 6
@@ -805,7 +836,6 @@
     }
   };
 
-  // 連絡先情報を画面に反映
   document.getElementById("organizer-info-text").innerHTML =
     '調査責任者：Twitter（X） <a href="' + SURVEY_CONFIG.organizerTwitterUrl +
     '" target="_blank" rel="noopener noreferrer" style="color:#1b365d;font-weight:700;">' +
@@ -850,8 +880,6 @@
       displayLabel: "狙うゾーン",
       leftPole: "安全・ゾーン内勝負",
       rightPole: "強気・ボール球勝負",
-      leftDesc: "四球や暴投を徹底的に避け、確実にストライクを取って崩れを防ぐ堅実派",
-      rightDesc: "カウント悪化や暴投リスクを恐れず、ボールゾーンの釣り球で空振りを奪う攻撃派",
       levels: [
         { score: -1, text: "ストライクゾーン内で確実に勝負する" },
         { score:  0, text: "ゾーンギリギリのコーナー際を突く" },
@@ -864,8 +892,6 @@
       displayLabel: "組み立ての基準",
       leftPole: "投手主導・球威重視",
       rightPole: "打者データ・弱点重視",
-      leftDesc: "相手のデータよりも、その日のマウンド上の投手のボールのキレ・得意球を最優先する",
-      rightDesc: "投手の持ち球の序列よりも、打者のデータ上の弱点コース・苦手球種を徹底して突く",
       levels: [
         { score: -1, text: "当日の投手の最もキレている得意球を使う" },
         { score:  0, text: "投手の得意球と打者の弱点のバランスを取る" },
@@ -878,8 +904,6 @@
       displayLabel: "直前球との連動",
       leftPole: "同系統・押し込み",
       rightPole: "緩急・目線変更",
-      leftDesc: "直前に効果があった球種やコースを続けて投げ込み、力と精度で押し切る",
-      rightDesc: "直前球から球速差や高低・内外のギャップを大きく作り、タイミングと目線を外す",
       levels: [
         { score: -1, text: "直前と同じ球種・コース系統で畳みかける" },
         { score:  0, text: "コースまたは球速のみを少しずらす" },
@@ -892,8 +916,6 @@
       displayLabel: "勝負の決着方針",
       leftPole: "省エネ・早期打たせ型",
       rightPole: "完全封殺・三振奪取型",
-      leftDesc: "球数を抑えるため早いカウントから積極的にバットに当てさせ、守備を信じて凡打に仕留める効率重視派",
-      rightDesc: "球数が増えてでもバットに当てさせず、空振り三振を奪うことでインプレーの事故を完全に消す封殺派",
       levels: [
         { score: -1, text: "球数を抑えるため早い段階から打たせて取る" },
         { score:  0, text: "追い込むまでは打たせ、2ストライク後は三振も狙う" },
@@ -906,8 +928,6 @@
       displayLabel: "配球の組み立て方",
       leftPole: "セオリー・定石遵守",
       rightPole: "意表・裏かき",
-      leftDesc: "カウントや走者状況に応じた野球の定石（王道パターン）に忠実に組み立てる",
-      rightDesc: "打者の頭にある定石やセオリーの逆を突き、読みを外す意表の配球を仕掛ける",
       levels: [
         { score: -1, text: "状況に応じた野球のセオリー通りに組む" },
         { score:  0, text: "セオリーをベースにしつつ1球だけ変化をつける" },
@@ -920,8 +940,6 @@
       displayLabel: "打たせる打球の質",
       leftPole: "ゴロ・転がし誘導型",
       rightPole: "フライ・ポップ誘導型",
-      leftDesc: "バットに当たった際に打球角度を下げる低め・沈む球を使い、内野ゴロや併殺を狙う",
-      rightDesc: "バットに当たった際に差し込んで打球を上げさせる高めの球威・軌道を使い、外野フライや内野飛球を狙う",
       levels: [
         { score: -1, text: "低め・沈む軌道で打球角度を下げ、内野ゴロ・併殺を誘う" },
         { score:  0, text: "高低を織り交ぜ、ゴロとフライの両面で打ち取る" },
@@ -931,7 +949,549 @@
   ];
 
   // =========================================================================
-  // 2. 状態管理 & 初期視点・同意・属性バリデーション制御
+  // 2. 全61パターン 戦術タイプ名・専用解説文・対応投手マッピング
+  // =========================================================================
+  const ARCHETYPE_BALANCE = {
+    no: 0,
+    title: "状況適応・オールラウンドバランス型",
+    desc: "特定の戦術思想に偏らず、カウント・走者・打者タイプに応じて6つの戦術軸を柔軟に使い分ける状況適応型のスタイルです。",
+    npb: "山﨑 福也（日本ハム）",
+    mlb: "ザック・ウィーラー（フィリーズ）",
+    legend: "黒田 博樹（元広島・ヤンキース）"
+  };
+
+  // キーは2つの極ID（例: "risk_L", "info_R"）をアルファベット順にソートして "+" で連結したもの
+  const ARCHETYPE_MAP = {
+    // グループ1: risk × info
+    "info_L+risk_L": {
+      no: 1,
+      title: "王道パワー・ストライク先行型",
+      desc: "四球を嫌い、その日の投手が持つ最もキレのある球でゾーン内にどんどん投げ込み、力と制球でねじ伏せる王道スタイルです。",
+      npb: "才木 浩人（阪神）",
+      mlb: "ゲリット・コール（ヤンキース）",
+      legend: "ロイ・ハラデイ（元ブルージェイズ他）"
+    },
+    "info_R+risk_L": {
+      no: 2,
+      title: "精密コントロール・リアリスト型",
+      desc: "無駄なボール球を省き、データで導き出した打者の弱点ゾーンへ正確に投げ込んで確率論で抑え込む堅実派スタイルです。",
+      npb: "村上 頌樹（阪神）",
+      mlb: "ジョージ・カービー（マリナーズ）",
+      legend: "グレッグ・マダックス（元ブレーブス他）"
+    },
+    "info_L+risk_R": {
+      no: 3,
+      title: "剛腕ウィニングショット勝負型",
+      desc: "カウント悪化や四球を恐れず、投手が最も自信を持つ決め球をボールゾーンまで振り切らせて空振りを奪う強心臓スタイルです。",
+      npb: "山下 舜平大（オリックス）",
+      mlb: "ポール・スキーンズ（パイレーツ）",
+      legend: "ランディ・ジョンソン（元Dバックス他）"
+    },
+    "info_R+risk_R": {
+      no: 4,
+      title: "データ解析・誘い球トラップ型",
+      desc: "打者のボール球スイング傾向や弱点データを徹底活用し、思わず手が出る悪球の罠を仕掛けて仕留める頭脳派スタイルです。",
+      npb: "大竹 耕太郎（阪神）",
+      mlb: "ソニー・グレイ（レッドソックス）",
+      legend: "上原 浩治（元巨人・レッドソックス）"
+    },
+
+    // グループ2: risk × sequence
+    "risk_L+sequence_L": {
+      no: 5,
+      title: "剛速制球・連続アタック型",
+      desc: "ストライクゾーン内に同じ球種・コース系統をテンポよく畳みかけ、打者に考える隙を与えず押し切る攻撃的制球スタイルです。",
+      npb: "北山 亘基（日本ハム）",
+      mlb: "ブライス・ミラー（マリナーズ）",
+      legend: "斎藤 雅樹（元巨人）"
+    },
+    "risk_L+sequence_R": {
+      no: 6,
+      title: "ゾーン内・緩急マスター型",
+      desc: "ボール球に逃げずストライクゾーンの枠内で球速差と高低・内外を使い分け、打者のタイミングを狂わせる技巧派スタイルです。",
+      npb: "加藤 貴之（日本ハム）",
+      mlb: "タイラー・ロジャース（ブルージェイズ）",
+      legend: "山本 昌（元中日）"
+    },
+    "risk_R+sequence_L": {
+      no: 7,
+      title: "強気連投・ゾーン外プレッシャー型",
+      desc: "同じ軌道・系統の球をゾーンぎりぎりからボール球へと連続で突きつけ、打者の意識を釘付けにしてねじ伏せる強気なスタイルです。",
+      npb: "大勢（巨人）",
+      mlb: "メイソン・ミラー（パドレス）",
+      legend: "藤川 球児（元阪神・カブス）"
+    },
+    "risk_R+sequence_R": {
+      no: 8,
+      title: "幻惑チェイス・イリュージョニスト型",
+      desc: "大きな球速差と目線の揺さぶりで打者のバランスを崩したうえで、ボールゾーンの釣り球を振らせる幻惑スタイルです。",
+      npb: "宮城 大弥（オリックス）",
+      mlb: "ブレイク・スネル（ドジャース）",
+      legend: "ペドロ・マルティネス（元レッドソックス他）"
+    },
+
+    // グループ3: risk × out_goal
+    "out_goal_L+risk_L": {
+      no: 9,
+      title: "超効率・打たせて取る省エネ型",
+      desc: "早いカウントからストライクゾーンへ積極的に投げ込み、少ない球数で凡打の山を築いてイニングを消化する実戦派スタイルです。",
+      npb: "有原 航平（日本ハム）",
+      mlb: "ニック・マルティネス（レイズ）",
+      legend: "マーク・バーリー（元ホワイトソックス他）"
+    },
+    "out_goal_R+risk_L": {
+      no: 10,
+      title: "ゾーン内完全制圧・コマンド型",
+      desc: "ボール球に頼らずストライクゾーン内のキレとコースの精度だけで空振りと見逃し三振を奪い切る圧倒的制球スタイルです。",
+      npb: "髙橋 遥人（阪神）",
+      mlb: "クリス・セール（ブレーブス）",
+      legend: "クレイトン・カーショウ（元ドジャース）"
+    },
+    "out_goal_L+risk_R": {
+      no: 11,
+      title: "悪球打ち誘発・変則省エネ型",
+      desc: "ゾーン外の際どい球に早い段階から手を出させ、芯を外した打ち損じでアウトを稼ぐ駆け引き重視のスタイルです。",
+      npb: "九里 亜蓮（オリックス）",
+      mlb: "クリストファー・サンチェス（フィリーズ）",
+      legend: "渡辺 俊介（元ロッテ）"
+    },
+    "out_goal_R+risk_R": {
+      no: 12,
+      title: "ドクターK・完全三振奪取型",
+      desc: "球数や四球のリスクを一切恐れず、ボールゾーンのウィニングショットでバットにすら当てさせない純粋な三振奪取スタイルです。",
+      npb: "荘司 康誠（楽天）",
+      mlb: "ディラン・シース（ブルージェイズ）",
+      legend: "野茂 英雄（元近鉄・ドジャース他）"
+    },
+
+    // グループ4: risk × style
+    "risk_L+style_L": {
+      no: 13,
+      title: "鉄壁の王道セオリー重視型",
+      desc: "野球の定石に忠実にストライク先行でカウントを整え、大崩れや自滅を徹底的に防ぐ安定感抜群のスタイルです。",
+      npb: "東 克樹（DeNA）",
+      mlb: "マックス・フリード（ヤンキース）",
+      legend: "工藤 公康（元西武・ダイエー他）"
+    },
+    "risk_L+style_R": {
+      no: 14,
+      title: "ゾーン内・逆張りタクティシャン型",
+      desc: "四球のリスクは冒さずゾーン内で勝負しながらも、打者の読みや定石の裏を突く配球で芯を外すクレバーなスタイルです。",
+      npb: "柳 裕也（中日）",
+      mlb: "ネスター・コルテス（ブルワーズ）",
+      legend: "成瀬 善久（元ロッテ・ヤクルト）"
+    },
+    "risk_R+style_L": {
+      no: 15,
+      title: "王道フィニッシュ・勝負球徹底型",
+      desc: "追い込んでからはボール球の落ちる球・逃げる球で仕留めるという現代野球の勝利の方程式を忠実に遂行するスタイルです。",
+      npb: "ライデル・マルティネス（巨人）",
+      mlb: "ジョシュ・ヘイダー（アストロズ）",
+      legend: "佐々木 主浩（元横浜・マリナーズ）"
+    },
+    "risk_R+style_R": {
+      no: 16,
+      title: "強心臓トリックスター型",
+      desc: "カウントや定石にとらわれず、打者が最も予測しないタイミングでボール球の勝負球を仕掛けられる大胆不敵なスタイルです。",
+      npb: "モイネロ（ソフトバンク）",
+      mlb: "ヨアン・デュラン（フィリーズ）",
+      legend: "伊良部 秀輝（元ロッテ・ヤンキース他）"
+    },
+
+    // グループ5: risk × batted_ball
+    "batted_ball_L+risk_L": {
+      no: 17,
+      title: "低め集約・ゴロ量産シンカー型",
+      desc: "ストライクゾーン低めに球を集めて打球角度を下げ、四球を出さずに内野ゴロや併殺を量産する堅実なスタイルです。",
+      npb: "床田 寛樹（広島）",
+      mlb: "ローガン・ウェブ（ジャイアンツ）",
+      legend: "山田 久志（元阪急）"
+    },
+    "batted_ball_R+risk_L": {
+      no: 18,
+      title: "高め制球・ポップフライ誘導型",
+      desc: "ゾーン高めの伸びのある球で打者を差し込み、四球の心配なく打ち上げさせて外野フライ・内野飛球を奪うスタイルです。",
+      npb: "山野 太一（ヤクルト）",
+      mlb: "今永 昇太（レンジャーズ）",
+      legend: "杉内 俊哉（元ソフトバンク・巨人）"
+    },
+    "batted_ball_L+risk_R": {
+      no: 19,
+      title: "低めワンバウンド誘発・ゴロ封じ型",
+      desc: "膝元からボールゾーンへ沈む変化球を強気に投げ込み、空振りかボテボテの内野ゴロに仕留める現代的スタイルです。",
+      npb: "隅田 知一郎（西武）",
+      mlb: "フランバー・バルデス（アストロズ）",
+      legend: "岩瀬 仁紀（元中日）"
+    },
+    "batted_ball_R+risk_R": {
+      no: 20,
+      title: "ハイゾーン攻め・打ち上げ誘発型",
+      desc: "ベルトより上の高めからボールゾーンへホップする軌道で強く攻め、振り遅れのポップフライを誘発するスタイルです。",
+      npb: "井上 温大（巨人）",
+      mlb: "ジェイコブ・ミジオロウスキー（ブルワーズ）",
+      legend: "マリアノ・リベラ（元ヤンキース）"
+    },
+
+    // グループ6: info × sequence
+    "info_L+sequence_L": {
+      no: 21,
+      title: "絶対的エース球威・ゴリ押し型",
+      desc: "打者のデータよりもその日の投手の最高のボールを信じ、同じ球種・コースで真っ向から押し切る力勝負のスタイルです。",
+      npb: "髙橋 宏斗（中日）",
+      mlb: "タリック・スクーバル（タイガース）",
+      legend: "斉藤 和巳（元ダイエー・ソフトバンク）"
+    },
+    "info_L+sequence_R": {
+      no: 22,
+      title: "投手感覚・リズム幻惑型",
+      desc: "その日の投手の状態とキレを軸にしつつ、球速差と高低・内外の緩急を織り交ぜて投手の良さを最大限に引き出すスタイルです。",
+      npb: "大野 雄大（中日）",
+      mlb: "ヘスス・ルサルド（フィリーズ）",
+      legend: "西口 文也（元西武）"
+    },
+    "info_R+sequence_L": {
+      no: 23,
+      title: "弱点一点集中・反復アタック型",
+      desc: "データで特定した打者の穴・苦手コースに対し、打者が対応するまで同じ系統の球を執拗に突き続ける徹底攻略スタイルです。",
+      npb: "森下 暢仁（広島）",
+      mlb: "ケビン・ガウスマン（ブルージェイズ）",
+      legend: "吉見 一起（元中日）"
+    },
+    "info_R+sequence_R": {
+      no: 24,
+      title: "データ連動・立体揺さぶり型",
+      desc: "打者の弱点コースを最終ターゲットに据えつつ、そこへ意識を向けさせないよう球速と目線を立体的に散らす精密なスタイルです。",
+      npb: "田中 将大（巨人）",
+      mlb: "山本 由伸（ドジャース）",
+      legend: "桑田 真澄（元巨人・パイレーツ）"
+    },
+
+    // グループ7: info × out_goal
+    "info_L+out_goal_L": {
+      no: 25,
+      title: "球威信頼・テンポ重視打たせ型",
+      desc: "その日の投手の球威を信頼して早いカウントから勝負を挑み、少ない球数で打者を差し込んで打ち取るリズム重視のスタイルです。",
+      npb: "大瀬良 大地（広島）",
+      mlb: "サンディ・アルカンタラ（マーリンズ）",
+      legend: "三浦 大輔（元横浜・DeNA）"
+    },
+    "info_L+out_goal_R": {
+      no: 26,
+      title: "パワーピッチ・ウィニング封殺型",
+      desc: "投手がその日最も自信を持つ決め球を軸に、球数を惜しまず空振り三振で打者をねじ伏せる本格派スタイルです。",
+      npb: "種市 篤暉（ロッテ）",
+      mlb: "ジェイコブ・デグロム（レンジャーズ）",
+      legend: "ジャスティン・バーランダー（元タイガース他）"
+    },
+    "info_R+out_goal_L": {
+      no: 27,
+      title: "データ分析・早期打ち損じ誘発型",
+      desc: "打者が最も打ち損じやすい弱点データを突くことで、早いカウントから効率よく凡打を打たせるスマートな省エネスタイルです。",
+      npb: "前田 健太（楽天）",
+      mlb: "マイケル・ワカ（ロイヤルズ）",
+      legend: "金子 千尋（元オリックス・日本ハム）"
+    },
+    "info_R+out_goal_R": {
+      no: 28,
+      title: "弱点完全攻略・精密三振奪取型",
+      desc: "打者の空振り率が高いコース・球種データを徹底的に突き、理論的裏付けをもって確実に三振を奪い切るスタイルです。",
+      npb: "栗林 良吏（広島）",
+      mlb: "ギャレット・クロシェ（レッドソックス）",
+      legend: "摂津 正（元ソフトバンク）"
+    },
+
+    // グループ8: info × style
+    "info_L+style_L": {
+      no: 29,
+      title: "正統派バッテリー・王道育成型",
+      desc: "投手の得意球を活かしながら野球の基本セオリー通りに組み立てる、誰と組んでも力を引き出せる正統派スタイルです。",
+      npb: "戸郷 翔征（巨人）",
+      mlb: "アーロン・ノラ（フィリーズ）",
+      legend: "槙原 寛己（元巨人）"
+    },
+    "info_L+style_R": {
+      no: 30,
+      title: "球威×逆張り・感覚派マジシャン型",
+      desc: "その日の投手のキレを最大限に信頼しつつ、セオリーにとらわれない大胆なコース選択で打者のタイミングを外すスタイルです。",
+      npb: "鈴木 昭汰（ロッテ）",
+      mlb: "ホセ・ベリオス（ブルージェイズ）",
+      legend: "松坂 大輔（元西武・レッドソックス他）"
+    },
+    "info_R+style_L": {
+      no: 31,
+      title: "現代データ野球・セオリー実践型",
+      desc: "客観的な打者データと状況別の確率論（定石）を掛け合わせ、最も期待値の高い選択を積み重ねる現代的スタイルです。",
+      npb: "吉村 貢司郎（ヤクルト）",
+      mlb: "ローガン・ギルバート（マリナーズ）",
+      legend: "岩隈 久志（元楽天・マリナーズ）"
+    },
+    "info_R+style_R": {
+      no: 32,
+      title: "データ逆手取り・心理戦マスター型",
+      desc: "打者自身の傾向データだけでなく「打者が何を狙っているか」という読みの裏まで計算して逆を突く高度な頭脳戦スタイルです。",
+      npb: "山﨑 伊織（巨人）",
+      mlb: "パブロ・ロペス（ツインズ）",
+      legend: "川崎 憲次郎（元ヤクルト・中日）"
+    },
+
+    // グループ9: info × batted_ball
+    "batted_ball_L+info_L": {
+      no: 33,
+      title: "重球質・パワーゴロ量産型",
+      desc: "その日の投手の最も重い球・キレのある低めの球を信じ、打球の勢いを殺して内野ゴロに仕留めるスタイルです。",
+      npb: "奥川 恭伸（ヤクルト）",
+      mlb: "アンドレ・パランテ（カージナルス）",
+      legend: "館山 昌平（元ヤクルト）"
+    },
+    "batted_ball_R+info_L": {
+      no: 34,
+      title: "ノビ重視・高め差し込みフライ型",
+      desc: "その日の投手のストレートの伸びや球威を最大限に活かし、高めで差し込んでフライアウトを奪うパワー派スタイルです。",
+      npb: "金丸 夢斗（中日）",
+      mlb: "キャム・シュリトラー（ヤンキース）",
+      legend: "川上 憲伸（元中日・ブレーブス）"
+    },
+    "batted_ball_L+info_R": {
+      no: 35,
+      title: "データ解析・低めゴロ徹底誘導型",
+      desc: "打者の打球角度データや引っ張り傾向を踏まえ、最もゴロになりやすい低め・動く球を徹底して突く分析派スタイルです。",
+      npb: "早川 隆久（楽天）",
+      mlb: "タナー・バイビー（ガーディアンズ）",
+      legend: "武田 勝（元日本ハム）"
+    },
+    "batted_ball_R+info_R": {
+      no: 36,
+      title: "データ解析・高め飛球誘導型",
+      desc: "アッパースイング傾向や高めの弱点データを見抜き、計算通りに打ち上げさせてアウトを取る理論派スタイルです。",
+      npb: "桐敷 拓馬（阪神）",
+      mlb: "ドリュー・ラスムッセン（レイズ）",
+      legend: "和田 毅（元ソフトバンク・カブス）"
+    },
+
+    // グループ10: sequence × out_goal
+    "out_goal_L+sequence_L": {
+      no: 37,
+      title: "テンポ重視・連続押し込み打たせ型",
+      desc: "同じ系統の球をテンポよく連続で投げ込み、打者にアジャストする時間を与えずに早いカウントで凡打に仕留めるスタイルです。",
+      npb: "武内 夏暉（西武）",
+      mlb: "エドゥアルド・ロドリゲス（Dバックス）",
+      legend: "西本 聖（元巨人・中日）"
+    },
+    "out_goal_R+sequence_L": {
+      no: 38,
+      title: "同軌道連投・パワーねじ伏せ型",
+      desc: "同じ球種やコースを連続で突きつけ、分かっている打者のバットの上をいく力で三振を奪い切る圧倒的スタイルです。",
+      npb: "松山 晋也（中日）",
+      mlb: "ギャビン・ウィリアムズ（ガーディアンズ）",
+      legend: "五十嵐 亮太（元ヤクルト・ソフトバンク他）"
+    },
+    "out_goal_L+sequence_R": {
+      no: 39,
+      title: "緩急リズム・早期タイミング外し型",
+      desc: "球速差と目線の変化で打者のタイミングをずらし、早い段階から芯を外した凡打を打たせる省エネ技巧派スタイルです。",
+      npb: "小島 和哉（ロッテ）",
+      mlb: "リード・デトマーズ（エンゼルス）",
+      legend: "星野 伸之（元オリックス・阪神）"
+    },
+    "out_goal_R+sequence_R": {
+      no: 40,
+      title: "立体コンビネーション・三振奪取型",
+      desc: "球速差・高低・内外の大きなギャップで布石を打ち、最後は完全に体勢を崩して空振り三振を奪う芸術的スタイルです。",
+      npb: "伊勢 大夢（DeNA）",
+      mlb: "ケイド・スミス（ガーディアンズ）",
+      legend: "大野 豊（元広島）"
+    },
+
+    // グループ11: sequence × style
+    "sequence_L+style_L": {
+      no: 41,
+      title: "王道ストレート軸・正攻法スタイル",
+      desc: "セオリー通りに得意球や直前球でぐいぐい押し込み、小細工なしで真っ向勝負を挑む清々しい正攻法スタイルです。",
+      npb: "田中 瑛斗（巨人）",
+      mlb: "ブライアン・ウー（マリナーズ）",
+      legend: "江川 卓（元巨人）"
+    },
+    "sequence_L+style_R": {
+      no: 42,
+      title: "同球種連続・裏かき心理戦型",
+      desc: "「次は球種やコースを変えてくるだろう」という打者のセオリー読みの逆を突き、あえて同じ球を続けて裏をかく心理戦スタイルです。",
+      npb: "岩崎 優（阪神）",
+      mlb: "デビン・ウィリアムズ（メッツ）",
+      legend: "小林 雅英（元ロッテ・巨人）"
+    },
+    "sequence_R+style_L": {
+      no: 43,
+      title: "教科書通り・緩急高低コンビネーション型",
+      desc: "「内角の次は外角」「速球の次は緩い球」という配球の基本セオリーを忠実に組み立てて打者を翻弄する王道技巧派スタイルです。",
+      npb: "曽谷 龍平（オリックス）",
+      mlb: "マイケル・キング（パドレス）",
+      legend: "東尾 修（元西武）"
+    },
+    "sequence_R+style_R": {
+      no: 44,
+      title: "変幻自在・予測不能イリュージョニスト型",
+      desc: "セオリーにとらわれない自由な発想で球速差と目線を大きく動かし、打者に的を絞らせない変幻自在のスタイルです。",
+      npb: "伊藤 大海（日本ハム）",
+      mlb: "ルイス・バーランド（ブルージェイズ）",
+      legend: "今中 慎二（元中日）"
+    },
+
+    // グループ12: sequence × batted_ball
+    "batted_ball_L+sequence_L": {
+      no: 45,
+      title: "低め連続アタック・ゴロ徹底誘導型",
+      desc: "低めや沈む球を同じ系統で連続して投げ込み、打者にボールを上げさせる隙を与えずゴロに仕留めるスタイルです。",
+      npb: "エスピノーザ（オリックス）",
+      mlb: "パーカー・メシック（ガーディアンズ）",
+      legend: "足立 光宏（元阪急）"
+    },
+    "batted_ball_R+sequence_L": {
+      no: 46,
+      title: "高め連続押し込み・差し込みフライ型",
+      desc: "高めの球威あるボールを続けて投げ込み、力負けした打球を次々とフライに打ち上げさせるスタイルです。",
+      npb: "入江 大生（DeNA）",
+      mlb: "ブライアン・ベイカー（レイズ）",
+      legend: "山口 高志（元阪急）"
+    },
+    "batted_ball_L+sequence_R": {
+      no: 47,
+      title: "高低差揺さぶり・低めゴロ落とし型",
+      desc: "高めの球や速球で目線を上げさせた直後に、低めの変化球で打球角度を下げてゴロを打たせるコンビネーションスタイルです。",
+      npb: "平良 海馬（西武）",
+      mlb: "タジ・ブラッドリー（ツインズ）",
+      legend: "斎藤 隆（元横浜・ドジャース他）"
+    },
+    "batted_ball_R+sequence_R": {
+      no: 48,
+      title: "緩急揺さぶり・高めポップ誘導型",
+      desc: "遅い球や低めで意識を下げさせた直後に、高めの速球で差し込んでポップフライを打ち上げさせるスタイルです。",
+      npb: "杉山 一樹（ソフトバンク）",
+      mlb: "アロルディス・チャップマン（レッドソックス）",
+      legend: "村田 兆治（元ロッテ）"
+    },
+
+    // グループ13: out_goal × style
+    "out_goal_L+style_L": {
+      no: 49,
+      title: "堅実・定石通り打たせて取る職人型",
+      desc: "カウントごとのセオリーを守りながら早い段階でバットに当てさせ、守備陣とリズムよくアウトを積み重ねる職人スタイルです。",
+      npb: "石川 柊太（ロッテ）",
+      mlb: "メリル・ケリー（Dバックス）",
+      legend: "小宮山 悟（元ロッテ・メッツ他）"
+    },
+    "out_goal_L+style_R": {
+      no: 50,
+      title: "意表の初球・早期打ち損じ誘発型",
+      desc: "打者が「まだ見てくるだろう」「定石通りに来るだろう」と油断する場面で意表の球を投げ込み、1球で凡打に仕留めるスタイルです。",
+      npb: "岸 孝之（楽天）",
+      mlb: "ケンリー・ジャンセン（ジャイアンツ）",
+      legend: "鈴木 啓示（元近鉄）"
+    },
+    "out_goal_R+style_L": {
+      no: 51,
+      title: "王道ウィニング・三振奪取司令塔型",
+      desc: "セオリー通りに2ストライクへ追い込み、最後は定石の決め球で確実に三振を奪う安定感と支配力を兼ね備えたスタイルです。",
+      npb: "清水 昇（ヤクルト）",
+      mlb: "デビッド・ベッドナー（ヤンキース）",
+      legend: "津田 恒実（元広島）"
+    },
+    "out_goal_R+style_R": {
+      no: 52,
+      title: "予測不能フィニッシュ・三振ハンター型",
+      desc: "追い込んでからも打者の予測する決め球の裏をかき、意表のコース・球種で見逃しや空振り三振を奪うハンタースタイルです。",
+      npb: "藤平 尚真（楽天）",
+      mlb: "ケイド・カバリ（ナショナルズ）",
+      legend: "江夏 豊（元阪神・広島他）"
+    },
+
+    // グループ14: out_goal × batted_ball
+    "batted_ball_L+out_goal_L": {
+      no: 53,
+      title: "超効率グラウンドボーラー型",
+      desc: "動く球や低めを使って早いカウントからバットに当てさせ、少ない球数で内野ゴロ・併殺を量産する極限の効率重視スタイルです。",
+      npb: "西 勇輝（阪神）",
+      mlb: "マイケル・マグリービー（カージナルス）",
+      legend: "杉下 茂（元中日）"
+    },
+    "batted_ball_R+out_goal_L": {
+      no: 54,
+      title: "テンポ重視フライアウトメーカー型",
+      desc: "高めの球威や軌道で打者を差し込み、早いカウントから打ち損じのフライを打たせて省エネでアウトを重ねるスタイルです。",
+      npb: "小笠原 慎之介（巨人）",
+      mlb: "ギャレット・ウィットロック（レッドソックス）",
+      legend: "高橋 尚成（元巨人・メッツ他）"
+    },
+    "batted_ball_L+out_goal_R": {
+      no: 55,
+      title: "現代パワーシンカー・完全封殺型",
+      desc: "落ちる球・曲がる球で空振り三振を奪いつつ、バットに当たった場合でも打球角度を下げてゴロに抑える現代野球の理想型スタイルです。",
+      npb: "則本 昂大（楽天）",
+      mlb: "千賀 滉大（メッツ）",
+      legend: "野田 浩司（元オリックス）"
+    },
+    "batted_ball_R+out_goal_R": {
+      no: 56,
+      title: "ハイスピン・パワー支配型",
+      desc: "高めのストレート等で空振り三振を奪いつつ、バットに当たっても差し込んでポップフライにする圧倒的パワー支配スタイルです。",
+      npb: "中川 皓太（巨人）",
+      mlb: "タナー・スコット（ドジャース）",
+      legend: "石井 一久（元ヤクルト・ドジャース他）"
+    },
+
+    // グループ15: style × batted_ball
+    "batted_ball_L+style_L": {
+      no: 57,
+      title: "王道・低めゴロ徹底セオリー型",
+      desc: "「低めを丁寧に突いてゴロを打たせる」という野球の普遍的セオリーを忠実に実践し、長打のリスクを最小化するスタイルです。",
+      npb: "高橋 光成（西武）",
+      mlb: "コービン・バーンズ（Dバックス）",
+      legend: "稲尾 和久（元西武）"
+    },
+    "batted_ball_R+style_L": {
+      no: 58,
+      title: "現代セオリー・高めフライ誘導型",
+      desc: "フライボール革命以降の現代セオリーに基づき、高めの球威で差し込んでポップフライを誘う理にかなったスタイルです。",
+      npb: "及川 雅貴（阪神）",
+      mlb: "トレバー・メギル（ブルワーズ）",
+      legend: "森 慎二（元西武・デビルレイズ）"
+    },
+    "batted_ball_L+style_R": {
+      no: 59,
+      title: "意表の低め沈め・ゴロトラップ型",
+      desc: "打者が高めや速球を警戒している場面で意表の低め・変化球を突き、体勢を崩して内野ゴロに仕留めるスタイルです。",
+      npb: "津森 宥紀（ソフトバンク）",
+      mlb: "エイドリアン・モレホン（パドレス）",
+      legend: "牧田 和久（元西武・パドレス）"
+    },
+    "batted_ball_R+style_R": {
+      no: 60,
+      title: "意表のハイボール・差し込みフライ型",
+      desc: "打者が低めの変化球を待つ場面で意表の高めストレートを突き、差し込んでフライを打ち上げさせるスタイルです。",
+      npb: "益田 直也（ロッテ）",
+      mlb: "イェンドリス・ゴメス（ツインズ）",
+      legend: "高津 臣吾（元ヤクルト・ホワイトソックス）"
+    }
+  };
+
+  function resolveArchetype(axisResults) {
+    const sorted = axisResults.slice().sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
+    const top1 = sorted[0];
+    const top2 = sorted[1];
+
+    // 全軸が -14 〜 +14 の範囲内であれば均衡バランス型（No.0）
+    if (Math.abs(top1.score) < 15) {
+      return ARCHETYPE_BALANCE;
+    }
+
+    const pole1 = top1.attr.key + (top1.score < 0 ? "_L" : "_R");
+    const pole2 = top2.attr.key + (top2.score < 0 ? "_L" : "_R");
+    const pairKey = [pole1, pole2].sort().join("+");
+
+    return ARCHETYPE_MAP[pairKey] || ARCHETYPE_BALANCE;
+  }
+
+  // =========================================================================
+  // 3. 状態管理 & 初期視点・同意・属性バリデーション制御
   // =========================================================================
   const state = {
     respondentId: "",
@@ -992,7 +1552,7 @@
   document.querySelectorAll(".req-select").forEach(sel => sel.addEventListener("change", validateIntroForm));
 
   // =========================================================================
-  // 3. ランダム抽出＆タスク進行
+  // 4. ランダム抽出＆タスク進行
   // =========================================================================
   function weightedChoice(levels) {
     const r = Math.random();
@@ -1127,7 +1687,7 @@
   }
 
   // =========================================================================
-  // 4. Googleスプレッドシート（GAS）への自動集計送信
+  // 5. Googleスプレッドシート（GAS）への自動集計送信
   // =========================================================================
   function buildLongRows(responseList) {
     const headers = [
@@ -1218,7 +1778,7 @@
   }
 
   // =========================================================================
-  // 5. カルテ表示前の中間確認画面（追加質問ゲート）
+  // 6. カルテ表示前の中間確認画面（追加質問ゲート）
   // =========================================================================
   function showGateScreen() {
     document.getElementById("screen-task").classList.add("hidden");
@@ -1245,7 +1805,7 @@
   }
 
   // =========================================================================
-  // 6. 最終完了・6軸診断カルテ画面
+  // 7. 最終完了・6軸診断カルテ画面
   // =========================================================================
   function showComplete() {
     document.getElementById("screen-gate").classList.add("hidden");
@@ -1285,28 +1845,21 @@
       return { attr, score: polarityScore, battleCount };
     });
 
-    const sorted = axisResults.slice().sort((a, b) => Math.abs(b.score) - Math.abs(a.score));
-    const top1 = sorted[0];
-    const top2 = sorted[1];
-    const getPoleLabel = (item) => item.score < 0 ? item.attr.leftPole : item.attr.rightPole;
-    const getPoleDesc = (item) => item.score < 0 ? item.attr.leftDesc : item.attr.rightDesc;
-
-    let archetypeTitle = "";
-    let archetypeDesc = "";
-    if (Math.abs(top1.score) < 15) {
-      archetypeTitle = "状況適応・オールラウンドバランス型";
-      archetypeDesc = "特定の戦術思想に偏らず、カウント・走者・打者タイプに応じて6軸の両極を柔軟に使い分けるバランス型の傾向です。";
-    } else {
-      const p1 = getPoleLabel(top1);
-      const p2 = Math.abs(top2.score) >= 15 ? " × " + getPoleLabel(top2) : "";
-      archetypeTitle = p1 + p2 + " 型";
-      archetypeDesc = "最も強く表れている判断軸は「" + p1 + "（スコア: " + (top1.score > 0 ? "+" + top1.score : top1.score) + "）」です。" + getPoleDesc(top1) + "。";
-    }
+    // 全61パターンから該当タイプを取得
+    const arch = resolveArchetype(axisResults);
 
     document.getElementById("archetype-banner").innerHTML =
-      '<div class="archetype-sub">' + pConf.subLabel + ' (N = ' + mainRes.length + ' TASKS)</div>' +
-      '<div class="archetype-title">' + archetypeTitle + '</div>' +
-      '<p class="archetype-desc">' + archetypeDesc + '</p>';
+      '<div class="archetype-sub">' + pConf.subLabel + ' · TYPE No.' + arch.no + ' (N = ' + mainRes.length + ' TASKS)</div>' +
+      '<div class="archetype-title">' + arch.title + '</div>' +
+      '<p class="archetype-desc">' + arch.desc + '</p>' +
+      '<div class="pitchers-panel">' +
+        '<div class="pitchers-panel-title">▼ この戦術タイプに近い投球スタイルの投手</div>' +
+        '<div class="pitchers-grid">' +
+          '<div class="pitcher-chip"><span class="pitcher-cat">日本国内（NPB現役）</span><span class="pitcher-name">' + arch.npb + '</span></div>' +
+          '<div class="pitcher-chip"><span class="pitcher-cat">MLB（現役）</span><span class="pitcher-name">' + arch.mlb + '</span></div>' +
+          '<div class="pitcher-chip"><span class="pitcher-cat">引退レジェンド</span><span class="pitcher-name">' + arch.legend + '</span></div>' +
+        '</div>' +
+      '</div>';
 
     const sOut = scoreMap["out_goal"];
     const sBat = scoreMap["batted_ball"];
@@ -1386,8 +1939,7 @@
       perspectiveBadge: pConf.badge,
       subLabel: pConf.subLabel,
       nTasks: mainRes.length,
-      archetypeTitle: archetypeTitle,
-      archetypeDesc: archetypeDesc,
+      arch: arch,
       matrixType: matrixType,
       matrixDesc: matrixDesc,
       axisResults: axisResults
@@ -1395,7 +1947,7 @@
   }
 
   // =========================================================================
-  // 7. 診断カルテのPNG画像生成・ダウンロード（Canvas描画）
+  // 8. 診断カルテのPNG画像生成・ダウンロード（Canvas描画）
   // =========================================================================
   function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -1434,15 +1986,15 @@
     const INNER_W = W - PAD * 2;
     const fontBase = '"Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
 
-    // 折り返し行数を事前計算して全体の高さを決定
     ctx.font = "22px " + fontBase;
-    const archDescLines = wrapJapaneseText(ctx, d.archetypeDesc, INNER_W - 64);
+    const archDescLines = wrapJapaneseText(ctx, d.arch.desc, INNER_W - 64);
 
     ctx.font = "20px " + fontBase;
     const matDescLines = wrapJapaneseText(ctx, d.matrixDesc, INNER_W - 56);
 
     const headerH = 110;
-    const archBoxH = 120 + archDescLines.length * 32;
+    const pitcherPanelH = 114;
+    const archBoxH = 132 + archDescLines.length * 32 + pitcherPanelH;
     const matBoxH = 95 + matDescLines.length * 30;
     const axisCardH = 112;
     const axisGap = 14;
@@ -1472,23 +2024,52 @@
 
     let y = headerH + 28;
 
-    // 2. 総合アーキタイプバナー
+    // 2. 総合アーキタイプバナー（61タイプ＋対応投手3名）
     roundRect(ctx, PAD, y, INNER_W, archBoxH, 14);
     ctx.fillStyle = "#24477a";
     ctx.fill();
 
     ctx.fillStyle = "#90cdf4";
     ctx.font = "bold 18px " + fontBase;
-    ctx.fillText(d.subLabel + " (N = " + d.nTasks + " TASKS)", PAD + 32, y + 38);
+    ctx.fillText(d.subLabel + " · TYPE No." + d.arch.no + " (N = " + d.nTasks + " TASKS)", PAD + 32, y + 38);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold 34px " + fontBase;
-    ctx.fillText(d.archetypeTitle, PAD + 32, y + 82);
+    ctx.fillText(d.arch.title, PAD + 32, y + 82);
 
     ctx.fillStyle = "#edf2f7";
     ctx.font = "22px " + fontBase;
     archDescLines.forEach((line, idx) => {
       ctx.fillText(line, PAD + 32, y + 120 + idx * 32);
+    });
+
+    // 対応投手3名パネル描画
+    const pPanelY = y + 124 + archDescLines.length * 32;
+    const pPanelX = PAD + 32;
+    const pPanelW = INNER_W - 64;
+    roundRect(ctx, pPanelX, pPanelY, pPanelW, 96, 10);
+    ctx.fillStyle = "rgba(15, 23, 42, 0.38)";
+    ctx.fill();
+
+    ctx.fillStyle = "#bee3f8";
+    ctx.font = "bold 16px " + fontBase;
+    ctx.fillText("▼ この戦術タイプに近い投球スタイルの投手", pPanelX + 18, pPanelY + 26);
+
+    const colW = (pPanelW - 36) / 3;
+    const pitcherCols = [
+      { label: "日本国内（NPB現役）", name: d.arch.npb },
+      { label: "MLB（現役）", name: d.arch.mlb },
+      { label: "引退レジェンド", name: d.arch.legend }
+    ];
+    pitcherCols.forEach((col, i) => {
+      const cx = pPanelX + 18 + i * colW;
+      ctx.fillStyle = "#90cdf4";
+      ctx.font = "bold 15px " + fontBase;
+      ctx.fillText(col.label, cx, pPanelY + 52);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 19px " + fontBase;
+      ctx.fillText(col.name, cx, pPanelY + 78);
     });
 
     y += archBoxH + 20;
@@ -1525,13 +2106,11 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // 軸名
       ctx.fillStyle = "#1b365d";
       ctx.font = "bold 22px " + fontBase;
       ctx.textAlign = "left";
       ctx.fillText(res.attr.label, PAD + 24, y + 34);
 
-      // スコアバッジテキスト
       const s = res.score;
       let stanceText = "中立・バランス (0)";
       let stanceColor = "#4a5568";
@@ -1547,7 +2126,6 @@
       ctx.textAlign = "right";
       ctx.fillText(stanceText, PAD + INNER_W - 24, y + 34);
 
-      // 左右両極ラベル
       ctx.textAlign = "left";
       ctx.fillStyle = "#2b6cb0";
       ctx.font = "bold 18px " + fontBase;
@@ -1557,7 +2135,6 @@
       ctx.fillStyle = "#c53030";
       ctx.fillText("(+100) " + res.attr.rightPole + " ▶", PAD + INNER_W - 24, y + 64);
 
-      // バー描画
       const barX = PAD + 24;
       const barY = y + 76;
       const barW = INNER_W - 48;
@@ -1577,7 +2154,6 @@
         ctx.fillRect(centerX, barY, fillW, barH);
       }
 
-      // 中央線 (0)
       ctx.fillStyle = "#4a5568";
       ctx.fillRect(centerX - 2, barY - 2, 4, barH + 4);
 
@@ -1604,7 +2180,6 @@
     link.click();
     document.body.removeChild(link);
 
-    // スマホブラウザでの長押し保存用にプレビュー画像も画面内に表示
     const previewArea = document.getElementById("image-preview-area");
     const imgEl = document.getElementById("generated-karte-img");
     imgEl.src = dataUrl;
